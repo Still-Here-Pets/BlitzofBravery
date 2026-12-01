@@ -1931,6 +1931,15 @@ function computeMoneyTotals(){
       Object.entries(shares).forEach(([pid, amt]) => { totals[pid] = (totals[pid]||0) + amt; });
     });
   }
+  // Season prizes: paid once every week's games are decided. Ties split the combined prize slots evenly.
+  const seasonWk = Object.keys(STATE.weeks).map(Number);
+  if (seasonWk.length && seasonWk.every(n => weekScoringComplete(getWeek(n)))
+      && (STATE.meta.season1st != null || STATE.meta.season2nd != null || STATE.meta.season3rd != null)){
+    const seasonRows = players.map(pid => ({ pid, total: seasonTotal(pid) }));
+    seasonRows.sort((x,y) => y.total - x.total);
+    const { shares } = computeTieSplitShares(seasonRows, 'total', [STATE.meta.season1st, STATE.meta.season2nd, STATE.meta.season3rd]);
+    Object.entries(shares).forEach(([pid, amt]) => { totals[pid] = (totals[pid]||0) + amt; });
+  }
   // Survivor pools: once exactly one player is still alive, they've won — add that
   // pool's prize to their total. (If everyone's eliminated with none left alive, or
   // more than one remains, the pool isn't settled yet and nothing is awarded.)
@@ -1982,7 +1991,7 @@ function renderStandings(){
   html += '<hr class="divider"><div class="section-head"><h3 style="margin:0;">Total Money Leaders</h3><button class="find-me-btn" onclick="App.findMe(\'money\')">📍 Find Me</button></div>';
   const moneyTotals = computeMoneyTotals();
   const anyMoney = Object.values(moneyTotals).some(v => v > 0);
-  const anyPayoutConfigured = [STATE.meta.weekly1st, STATE.meta.weekly2nd, STATE.meta.weekly3rd, STATE.meta.survivor10pt, STATE.meta.survivor1pt].some(v => v != null);
+  const anyPayoutConfigured = [STATE.meta.weekly1st, STATE.meta.weekly2nd, STATE.meta.weekly3rd, STATE.meta.season1st, STATE.meta.season2nd, STATE.meta.season3rd, STATE.meta.survivor10pt, STATE.meta.survivor1pt].some(v => v != null);
   if (!anyPayoutConfigured){
     html += '<div class="empty">Set payout amounts in Admin to track winnings.</div>';
   } else if (!anyMoney){
